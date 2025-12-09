@@ -1,0 +1,139 @@
+﻿@page "/claimed-donations"
+@using GidaKoprusu.Data
+@inject IHttpClientFactory ClientFactory
+
+<div class="container py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-success mb-0">
+                <i class="bi bi-check-circle-fill me-2"></i>Sahiplenilen Bağışlar
+            </h3>
+            <small class="text-muted">İhtiyaç sahiplerine ulaşan gıdaların listesi.</small>
+        </div>
+        <div>
+            <a class="btn btn-outline-secondary btn-sm me-2 rounded-pill" href="/donations">
+                <i class="bi bi-arrow-left me-1"></i> Listeye Dön
+            </a>
+            <a class="btn btn-success btn-sm rounded-pill shadow-sm" href="/add-donation">
+                <i class="bi bi-plus-lg me-1"></i> Yeni Bağış
+            </a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2"></i>
+            <div>@errorMessage</div>
+        </div>
+    }
+
+    @if (claimed == null)
+    {
+        <div class="d-flex justify-content-center py-5">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Yükleniyor...</span>
+            </div>
+        </div>
+    }
+    else if (!claimed.Any())
+    {
+        <div class="text-center py-5 bg-light rounded-3 shadow-sm border border-dashed">
+            <i class="bi bi-inbox display-4 text-muted mb-3"></i>
+            <p class="lead text-muted">Henüz sahiplenilmiş bir bağış kaydı bulunmamaktadır.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var item in claimed)
+            {
+                <div class="col">
+                    <div class="card h-100 border-0 shadow-sm success-card">
+                        <div class="card-header bg-success bg-opacity-10 border-0 d-flex justify-content-between align-items-center pt-3 pb-2">
+                            <span class="badge bg-white text-success border border-success rounded-pill">
+                                <i class="bi bi-box-seam me-1"></i> @item.Amount Adet
+                            </span>
+                            <span class="badge @(item.PriorityScore > 7 ? "bg-danger" : "bg-warning text-dark") rounded-pill"
+                                  title="Aciliyet Puanı">
+                                Puan: @item.PriorityScore
+                            </span>
+                        </div>
+
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold text-dark">@item.Title</h5>
+                            <h6 class="card-subtitle mb-3 text-muted" style="font-size: 0.85rem;">
+                                <i class="bi bi-tag-fill me-1 text-secondary"></i> @item.FoodType
+                            </h6>
+                            <p class="card-text text-secondary text-truncate-3">
+                                @item.Description
+                            </p>
+                        </div>
+
+                        <div class="card-footer bg-white border-0 pb-3 pt-0 d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="bi bi-calendar-check me-1"></i> @item.ExpiryDate.ToShortDateString()
+                            </small>
+                            <span class="text-success fw-bold" style="font-size: 0.9rem;">
+                                <i class="bi bi-check-all fs-5 align-middle"></i> Ulaştırıldı
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<DonationItem>? claimed;
+    private HttpClient client;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        client = ClientFactory.CreateClient("GidaApi");
+        await LoadClaimed();
+    }
+
+    private async Task LoadClaimed()
+    {
+        errorMessage = string.Empty;
+        try
+        {
+            // API'den "claims" veya "true" parametresiyle veri çekiyoruz.
+            // NOT: Backend'de bu endpointin var olduğundan emin olmalısın.
+            // Eğer yoksa aşağıda backend kodunu verdim.
+            claimed = await client.GetFromJsonAsync<List<DonationItem>>("api/donations/claimed");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Veriler yüklenirken hata oluştu. API bağlantısını kontrol edin.";
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
+
+<style>
+    /* Kartların üzerine gelince hafif yukarı kalkma efekti */
+    .success-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border-left: 5px solid #198754 !important; /* Sol tarafa yeşil çizgi */
+    }
+
+        .success-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+        }
+
+    .text-truncate-3 {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+</style>

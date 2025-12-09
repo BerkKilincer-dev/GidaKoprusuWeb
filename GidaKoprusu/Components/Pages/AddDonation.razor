@@ -1,0 +1,112 @@
+﻿@page "/add-donation"
+@using GidaKoprusu.Data
+@inject IHttpClientFactory ClientFactory
+@inject NavigationManager Navigation
+
+<h3>Yeni Bağış Ekle</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <div class="mb-3">
+                <label>Bağış Başlığı:</label>
+                <input @bind="donation.Title" class="form-control" placeholder="Örn: Mercimek Çorbası" />
+            </div>
+
+            <div class="mb-3">
+                <label>Açıklama (AI Analizi İçin):</label>
+                <textarea @bind="donation.Description" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label>Kategori (AI İçin):</label>
+                <select @bind="donation.FoodType" class="form-select">
+                    <option value="">-- Kategori seçin --</option>
+                    <option value="Kuru Gıda">Kuru Gıda</option>
+                    <option value="Süt Ürünleri">Süt Ürünleri</option>
+                    <option value="Sebze & Meyve">Sebze & Meyve</option>
+                    <option value="Hazır Yemek">Hazır Yemek</option>
+                    <option value="Diğer">Diğer</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label>Miktar:</label>
+                <input @bind="donation.Amount" @bind:event="oninput" type="number" class="form-control" />
+            </div>
+
+            <div class="alert alert-danger" role="alert" hidden="@string.IsNullOrEmpty(errorMessage)">
+                @errorMessage
+            </div>
+
+            <button class="btn btn-success" @onclick="SaveDonation" disabled="@isLoading">
+                @if (isLoading) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                Kaydet ve AI ile Analiz Et
+            </button>
+            <a href="/donations" class="btn btn-secondary ms-2">İptal</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private DonationItem donation = new DonationItem();
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+
+    private async Task SaveDonation()
+    {
+        errorMessage = string.Empty;
+
+        // Validation
+        if (string.IsNullOrWhiteSpace(donation.Title))
+        {
+            errorMessage = "Bağış başlığı boş olamaz!";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(donation.Description))
+        {
+            errorMessage = "Açıklama boş olamaz!";
+            return;
+        }
+
+        if (donation.Amount <= 0)
+        {
+            errorMessage = "Miktar 0'dan büyük olmalı!";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(donation.FoodType))
+        {
+            errorMessage = "Kategori seçimi zorunludur!";
+            return;
+        }
+
+        isLoading = true;
+
+        try
+        {
+            var client = ClientFactory.CreateClient("GidaApi");
+
+            var response = await client.PostAsJsonAsync("api/donations", donation);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/donations");
+            }
+            else
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                errorMessage = $"Hata: {response.StatusCode} - {content}";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"İstek başarısız: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

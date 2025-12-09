@@ -1,0 +1,6 @@
+@WEBSERVİSLERİPROJE_HostAddress = http://localhost:5139
+
+GET {{WEBSERVİSLERİPROJE_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
